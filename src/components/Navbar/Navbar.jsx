@@ -45,6 +45,7 @@ const Navbar = () => {
             <Link to="/movie/now_playing" className={LinkClass}>Movies</Link>
             <Link to="/series" className={LinkClass}>Series</Link>
             <Link to="/anime" className={LinkClass}>Anime</Link>
+            <Link to="/my-list" className={LinkClass}>My List</Link>
           </div>    
           
           <div className="flex items-center gap-3" ref={searchRef}>
@@ -112,6 +113,7 @@ const Navbar = () => {
                 <Link to="/" className={`${LinkClass} px-4 py-2 rounded-lg hover:bg-white/5`} onClick={handleLinkClick}>Home</Link>
                 <Link to="/movies" className={`${LinkClass} px-4 py-2 rounded-lg hover:bg-white/5`} onClick={handleLinkClick}>Movies</Link>
                 <Link to="/series" className={`${LinkClass} px-4 py-2 rounded-lg hover:bg-white/5`} onClick={handleLinkClick}>Series</Link>
+                <Link to="/my-list" className={`${LinkClass} px-4 py-2 rounded-lg hover:bg-white/5`} onClick={handleLinkClick}>My List</Link>
                 <Link to="/anime" className={`${LinkClass} px-4 py-2 rounded-lg hover:bg-white/5`} onClick={handleLinkClick}>Anime</Link>
               </div>
             </div>

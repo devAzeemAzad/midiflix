@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom';
 import { getAllGenres, getMovieDetails, getTMDBData } from '../api/tmdbclient';
+import { useMyList } from '../hooks/useMyList';
 
 const AllDetails = () => {
-  const { type, id , season ,episode } = useParams();
+  const { type, id } = useParams();
+  const { saveTitle, removeTitle, hasSaved } = useMyList();
   const [details, setDetails] = useState(null);
   const [credits, setCredits] = useState(null);
   const [allGenres, setAllGenres] = useState([]);
@@ -32,7 +34,7 @@ const AllDetails = () => {
         const creditsResponse = await getTMDBData(`${type}/${id}/credits`, { language: 'en-US' });
         // getTMDBData returns [] on errors; credits should be an object
         setCredits(Array.isArray(creditsResponse) ? null : creditsResponse);
-      } catch (error) {
+      } catch {
         setDetails(null);
         setCredits(null);
       } finally {
@@ -49,12 +51,12 @@ const AllDetails = () => {
       let tvGenres = [];
       try {
         movieGenres = await getAllGenres('movie');
-      } catch (error) {
+      } catch {
         movieGenres = [];
       }
       try {
         tvGenres = await getAllGenres('tv');
-      } catch (error) {
+      } catch {
         tvGenres = [];
       }
       // Merge and deduplicate by id
@@ -115,10 +117,7 @@ const AllDetails = () => {
 
   
   
-  const watchUrl =
-    type === 'tv' && season
-      ? `https://www.vidking.net/embed/${type}/${id}/5/1?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`
-      : `https://www.vidking.net/embed/${type}/${id}?color=9146ff&autoPlay=true`;
+  const isSaved = hasSaved(type, id);
 
   return (
     <div className='relative min-h-screen w-full text-white'>
@@ -163,22 +162,30 @@ const AllDetails = () => {
                 </span>
               </span>
 
-              <a
-                href={type === 'tv'
-      ? `https://www.vidking.net/embed/${type}/${id}/1/1?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`
-      : `https://www.vidking.net/embed/${type}/${id}?color=9146ff&autoPlay=true`}
-                target='_blank'
-                rel='noreferrer'
+              <Link
+                to={`/watch/${type}/${id}`}
                 className='bg-linear-to-r from-yellow-500 via-orange-500 to-red-500 hover:from-yellow-400 hover:via-orange-500 hover:to-red-500 text-black px-8 py-3 rounded-xl font-extrabold text-lg transition-all shadow-xl flex items-center justify-center gap-2 w-full max-w-[320px]'
               >
                 ▶ Watch Now
-              </a>
+              </Link>
 
-              <Link
-                to='/my-list'
+              <button
+                type='button'
+                onClick={() =>
+                  isSaved
+                    ? removeTitle(type, id)
+                    : saveTitle({ ...details, media_type: type })
+                }
+                aria-pressed={isSaved}
                 className='bg-white/10 hover:bg-white/15 text-white px-8 py-3 rounded-xl font-bold text-lg transition-all shadow-lg flex items-center justify-center gap-2 border border-white/20 w-full max-w-[320px]'
               >
-                + My List
+                {isSaved ? '✓ Saved to My List' : '+ Add to My List'}
+              </button>
+              <Link
+                to='/my-list'
+                className='text-center text-sm font-semibold text-gray-300 transition hover:text-white'
+              >
+                View My List
               </Link>
             </div>
           </div>

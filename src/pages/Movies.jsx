@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Calendar, Star, TrendingUp } from "lucide-react";
 
-import { getTMDBData, hasTmdbApiKey } from "../api/tmdbclient";
 import CustomDropdown from "../components/CustomDropdown/CustomDropdown";
+import { useMoviesQuery } from "../hooks/query/useMoviesQuery";
 
 const moviecategoryOptions = [
   { value: "/now_playing", label: "Now Playing" },
@@ -44,6 +44,14 @@ const normalizeCategoryValue = (value) => {
 
 const toRouteParam = (value) => String(value ?? "").replace(/^\/+/, "");
 
+const mergeUniqueById = (existingItems, incomingItems) => {
+  const mergedMap = new Map();
+  [...existingItems, ...incomingItems].forEach((item) => {
+    if (item?.id != null) mergedMap.set(item.id, item);
+  });
+  return Array.from(mergedMap.values());
+};
+
 const Movies = () => {
 
   useEffect(() => {
@@ -60,7 +68,11 @@ const Movies = () => {
   const [page, setPage] = useState(1);
   const [movies, setMovies] = useState([]);
   const [sentinel, setSentinel] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+
+  const {
+    data: fetchedMovies = [],
+    isFetching,
+  } = useMoviesQuery({ category, genre, page });
 
   const isGenreMode = Boolean(genre);
   const currentTitle = isGenreMode
@@ -80,36 +92,14 @@ const Movies = () => {
     setMovies([]);
   }, [category, genre]);
 
-  // Fetch data whenever page/filter changes
+  // Synchronize fetched page data into the accumulated grid list.
   useEffect(() => {
-    if (!hasTmdbApiKey) return;
+    if (!Array.isArray(fetchedMovies)) return;
 
-    let cancelled = false;
-
-    const fetchData = async () => {
-      setIsLoading(true);
-      try {
-        const endpoint = isGenreMode ? "discover/movie" : `movie${category}`;
-        const params = isGenreMode
-          ? { with_genres: genre, language: "en-US", page }
-          : { language: "en-US", page };
-
-        const response = await getTMDBData(endpoint, params);
-        if (cancelled) return;
-
-        setMovies((prev) =>
-          page === 1 ? response || [] : [...prev, ...(response || [])]
-        );
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    };
-
-    fetchData();
-    return () => {
-      cancelled = true;
-    };
-  }, [page, category, genre, isGenreMode]);
+    setMovies((prev) =>
+      page === 1 ? fetchedMovies : mergeUniqueById(prev, fetchedMovies)
+    );
+  }, [fetchedMovies, page]);
 
   // Infinite scroll observer
   useEffect(() => {
@@ -117,7 +107,7 @@ const Movies = () => {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (isLoading) return;
+        if (isFetching) return;
         // Avoid auto-incrementing page when the grid is empty (e.g. right after
         // changing a filter), which can cancel the page=1 fetch and look like
         // "nothing loads".
@@ -129,7 +119,7 @@ const Movies = () => {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [sentinel, isLoading, movies.length]);
+  }, [sentinel, isFetching, movies.length]);
 
 
   return (

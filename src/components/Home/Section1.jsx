@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { MoveLeft, MoveRight, Plus, Play, Info } from "lucide-react";
 import { getAllGenres, getTMDBData } from "../../api/tmdbclient";
 import { Link } from "react-router-dom";
+import { useMyList } from "../../hooks/useMyList";
 const HeroCarousel = () => {
- 
+  const { saveTitle, removeTitle, hasSaved } = useMyList();
 
   // ============ STATE ============
   const [trendingMovies, setTrendingMovies] = useState([]);
@@ -76,6 +77,7 @@ const HeroCarousel = () => {
     : "—";
 
   const mediaType = currentItem?.media_type || "movie";
+  const isSaved = currentItem ? hasSaved(mediaType, currentItem.id) : false;
   
 
   const backdrop = currentItem?.backdrop_path
@@ -206,33 +208,31 @@ const HeroCarousel = () => {
 
                 {/* BUTTONS */}
                 <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-1 sm:pt-2">
-                  <a
-                    target="_blank"
-                    rel="noreferrer"
-                    href={
-                      mediaType === "tv"
-                        ? `https://www.vidking.net/embed/${mediaType}/${currentItem.id}/1/1?color=e50914&autoPlay=true&nextEpisode=true&episodeSelector=true`
-                        : `https://www.vidking.net/embed/${mediaType}/${currentItem.id}?color=9146ff&autoPlay=true`
-                    }
+                  <Link
+                    to={`/watch/${mediaType}/${currentItem.id}`}
                     className="w-full sm:w-auto justify-center bg-linear-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white px-6 sm:px-7 py-2.5 sm:py-3 rounded-xl font-extrabold text-sm sm:text-base md:text-lg transition-all shadow-[0_18px_40px_rgba(220,38,38,0.28)] flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-red-500/60"
                   >
                     <Play size={18} className="sm:hidden" fill="white" />
                     <Play size={20} className="hidden sm:block" fill="white" />
                     Watch Now
-                  </a>
+                  </Link>
 
-                  <a
-                    href="#my-list"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isSaved
+                        ? removeTitle(mediaType, currentItem.id)
+                        : saveTitle({ ...currentItem, media_type: mediaType })
+                    }
+                    aria-pressed={isSaved}
                     className="w-full sm:w-auto justify-center bg-white/10 hover:bg-white/15 text-white px-6 py-2.5 sm:py-3 rounded-xl font-bold text-sm sm:text-base md:text-lg transition-all shadow-lg flex items-center gap-2 border border-white/15 backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-white/30"
                   >
                     <Plus size={18} className="sm:hidden" />
                     <Plus size={20} className="hidden sm:block" />
-                    My List
-                  </a>
+                    {isSaved ? "Saved to My List" : "Add to My List"}
+                  </button>
 
                   <Link
-                    target="_blank"
-                    rel="noreferrer"
                     to={`/alldetails/${mediaType}/${currentItem.id}`}
                     
                     className="w-full sm:w-auto justify-center bg-purple-600/15 hover:bg-purple-600/25 text-purple-50 px-6 py-2.5 sm:py-3 rounded-xl font-bold text-sm sm:text-base md:text-lg transition-all shadow-lg flex items-center gap-2 border border-purple-500/25 backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-purple-500/50"
