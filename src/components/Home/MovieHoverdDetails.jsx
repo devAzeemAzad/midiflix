@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Info, Play, PlusIcon, Star } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useMyList } from "../../hooks/useMyList";
 
 const MovieHoverCard = ({
   movie,
@@ -10,6 +11,7 @@ const MovieHoverCard = ({
   onMouseEnter,
 }) => {
   const [isCardVisible, setIsCardVisible] = useState(false);
+  const { saveTitle, removeTitle, hasSaved } = useMyList();
 
   useEffect(() => {
     if (!movie) {
@@ -33,6 +35,7 @@ const MovieHoverCard = ({
       : [];
 
   const title = movie.original_title || movie.name || "Untitled";
+  const isSaved = hasSaved(type, movie.id);
   const description = movie.overview || "No description";
   const rating = (movie.vote_average || 0).toFixed(1);
   const voteCountK = ((movie.vote_count || 0) / 1000).toFixed(1);
@@ -97,17 +100,24 @@ const MovieHoverCard = ({
         </div>
 
         <div className="flex gap-2">
-          <a
-            href={ type === "movie" ? `https://www.vidking.net/embed/${type}/${movie.id}`: `https://www.vidking.net/embed/${type}/${movie.id}/1/1`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link
+            to={`/watch/${type}/${movie.id}`}
             className="flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-red-600 py-2 text-xs font-semibold text-white transition-all hover:bg-red-700 active:scale-95 flex pointer-events-auto"
           >
             <Play size={14} fill="white" /> Play
-          </a>
+          </Link>
 
-          <button className="flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-blue-600 py-2 text-xs font-semibold text-white transition-all hover:bg-blue-700 active:scale-95 flex pointer-events-auto">
-            <PlusIcon size={14} /> Add
+          <button
+            type="button"
+            onClick={() =>
+              isSaved
+                ? removeTitle(type, movie.id)
+                : saveTitle({ ...movie, media_type: type })
+            }
+            aria-pressed={isSaved}
+            className="flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-blue-600 py-2 text-xs font-semibold text-white transition-all hover:bg-blue-700 active:scale-95 flex pointer-events-auto"
+          >
+            <PlusIcon size={14} /> {isSaved ? "Saved" : "Add"}
           </button>
 
           <Link
